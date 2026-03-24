@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Tonus Gym",
+    "capacity": "50",
+    "location": "SMU",
+    "price": "10000",
+    "id": 0
+  },
+  {
+    "name": "Computer Lab",
+    "capacity": "100",
+    "location": "SMU",
+    "price": "1",
+    "id": 1
+  },
+  {
+    "name": "Open Court",
+    "capacity": "10",
+    "location": "SMU",
+    "price": "50",
+    "id": 2
+  },
+  {
+    "name": "Swimming Pool sa Likod",
+    "capacity": "10",
+    "location": "SMU",
+    "price": "100",
+    "id": 3
+  }
+]

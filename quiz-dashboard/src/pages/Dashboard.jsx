@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Container,
   Typography,
@@ -24,6 +24,7 @@ import {
   Add as AddIcon,
   Inbox as InboxIcon,
 } from "@mui/icons-material";
+import axios from "axios";
 
 function Dashboard() {
   const [halls, setHalls] = useState([]);
@@ -36,8 +37,19 @@ function Dashboard() {
     price: "",
   });
 
+  const fetchHalls = async () => {
+    axios
+      .get("http://localhost:1337/readhalls")
+      .then((response) => setHalls(response.data))
+      .catch((error) => console.error(error));
+  };
+
+  useEffect(() => {
+    fetchHalls();
+  }, []);
+
   function handleOpen(hall = null) {
-    if (hall && hall.id) {
+    if (hall) {
       setCurrentHall(hall);
       setIsEditing(true);
     } else {
@@ -52,32 +64,41 @@ function Dashboard() {
     setCurrentHall({ name: "", capacity: "", location: "", price: "" });
   }
 
-  function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isEditing) {
-      setHalls(
-        halls.map((h) => (h.id === currentHall.id ? { ...currentHall } : h)),
-      );
-    } else {
-      setHalls([...halls, { ...currentHall, id: Date.now() }]);
+    try {
+      if (isEditing) {
+        await axios.put(
+          `http://localhost:1337/updatehalls/${currentHall.id}`,
+          currentHall
+        );
+      } else {
+        await axios.post(
+          "http://localhost:1337/createhall",
+          currentHall
+        );
+      }
+      fetchHalls();
+      handleClose();
+    } catch (error) {
+      console.error(error);
     }
-    handleClose();
-  }
+  };
 
-  function handleDelete(id) {
+  const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this venue hall?")) {
-      setHalls(halls.filter((h) => h.id !== id));
+      try {
+        await axios.delete(`http://localhost:1337/deletehalls/${id}`);
+        fetchHalls();
+      } catch (error) {
+        console.error(error);
+      }
     }
-  }
+  };
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      <Box
-        display="flex"
-        justifyContent="space-between"
-        alignItems="center"
-        mb={3}
-      >
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
         <Typography variant="h4" fontWeight="800" color="primary.main">
           Venue Manager
         </Typography>
@@ -91,23 +112,19 @@ function Dashboard() {
           Add Hall
         </Button>
       </Box>
+
       <TableContainer component={Paper} elevation={3} sx={{ borderRadius: 2 }}>
         <Table>
           <TableHead sx={{ backgroundColor: "grey.100" }}>
             <TableRow>
               <TableCell sx={{ fontWeight: "bold" }}>Hall Name</TableCell>
-              <TableCell sx={{ fontWeight: "bold" }} align="right">
-                Capacity
-              </TableCell>
+              <TableCell sx={{ fontWeight: "bold" }} align="right">Capacity</TableCell>
               <TableCell sx={{ fontWeight: "bold" }}>Location</TableCell>
-              <TableCell sx={{ fontWeight: "bold" }} align="right">
-                Price Per Hour
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold" }} align="center">
-                Actions
-              </TableCell>
+              <TableCell sx={{ fontWeight: "bold" }} align="right">Price Per Hour</TableCell>
+              <TableCell sx={{ fontWeight: "bold" }} align="center">Actions</TableCell>
             </TableRow>
           </TableHead>
+
           <TableBody>
             {halls.length === 0 ? (
               <TableRow>
@@ -119,11 +136,7 @@ function Dashboard() {
                   <Typography variant="body2" color="textSecondary" mb={2}>
                     Click the "Add Hall" button to get started.
                   </Typography>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    onClick={() => handleOpen()}
-                  >
+                  <Button variant="outlined" size="small" onClick={() => handleOpen()}>
                     Add Your First Hall
                   </Button>
                 </TableCell>
@@ -139,10 +152,7 @@ function Dashboard() {
                     <IconButton color="info" onClick={() => handleOpen(hall)}>
                       <Edit fontSize="small" />
                     </IconButton>
-                    <IconButton
-                      color="error"
-                      onClick={() => handleDelete(hall.id)}
-                    >
+                    <IconButton color="error" onClick={() => handleDelete(hall.id)}>
                       <Delete fontSize="small" />
                     </IconButton>
                   </TableCell>
@@ -158,6 +168,7 @@ function Dashboard() {
           <DialogTitle sx={{ fontWeight: "bold", pb: 1 }}>
             {isEditing ? "Edit Hall Details" : "Register New Hall"}
           </DialogTitle>
+
           <DialogContent>
             <Box display="flex" flexDirection="column" gap={2.5} mt={1}>
               <TextField
@@ -200,6 +211,7 @@ function Dashboard() {
               />
             </Box>
           </DialogContent>
+
           <DialogActions sx={{ p: 3, pt: 1 }}>
             <Button onClick={handleClose} variant="outlined" color="inherit">
               Cancel
